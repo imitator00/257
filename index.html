@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DISC 행동 유형 진단 프로그램</title>
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM (Recharts 호환성을 위해 17버전 사용 또는 필수 라이브러리 추가) -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 필수 의존성: Prop-Types (Recharts 실행에 필요) -->
+    <script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+    
+    <!-- Babel for JSX Compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Recharts (안정적인 최신 버전) -->
+    <script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; }
+        .custom-shadow { box-shadow: 0 20px 50px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Recharts 전역 객체 확인 및 구조분해 할당
+        const { 
+            LineChart, Line, XAxis, YAxis, CartesianGrid, 
+            Tooltip, ResponsiveContainer, ReferenceLine 
+        } = window.Recharts;
+        const { useState } = React;
+
+        // --- Data Definitions ---
+        const questions = [
+            { id: 1, options: [{ t: '열정적인', p: 'i' }, { t: '과감한', p: 'D' }, { t: '치밀한', p: 'C' }, { t: '만족해 하는', p: 'S' }] },
+            { id: 2, options: [{ t: '조심성 있는', p: 'C' }, { t: '결단력 있는', p: 'D' }, { t: '확신을 주는', p: 'i' }, { t: '온화한', p: 'S' }] },
+            { id: 3, options: [{ t: '다정한', p: 'S' }, { t: '정확한', p: 'C' }, { t: '솔직하게 말하는', p: 'D' }, { t: '조용한', p: 'None' }] },
+            { id: 4, options: [{ t: '말하기 좋아하는', p: 'i' }, { t: '자제력 있는', p: 'C' }, { t: '관습을 따르는', p: 'S' }, { t: '쉽게 결론 내리는', p: 'D' }] },
+            { id: 5, options: [{ t: '도전하는', p: 'D' }, { t: '통찰력 있는', p: 'C' }, { t: '사교적인', p: 'i' }, { t: '온순한', p: 'S' }] },
+            { id: 6, options: [{ t: '부드러운', p: 'S' }, { t: '설득력 있는', p: 'i' }, { t: '겸손한', p: 'None' }, { t: '독창적인', p: 'D' }] },
+            { id: 7, options: [{ t: '표현력 있는', p: 'i' }, { t: '신중한', p: 'C' }, { t: '주도적인', p: 'D' }, { t: '잘 받아들이는', p: 'S' }] },
+            { id: 8, options: [{ t: '긍정적인', p: 'i' }, { t: '세심하게 살피는', p: 'C' }, { t: '온건한', p: 'S' }, { t: '참을성 적은', p: 'D' }] },
+            { id: 9, options: [{ t: '사려 깊은', p: 'C' }, { t: '남의 의견에 잘 동의하는', p: 'S' }, { t: '사람에게 호감을 주는', p: 'i' }, { t: '자기주장이 강한', p: 'D' }] },
+            { id: 10, options: [{ t: '용감한', p: 'D' }, { t: '격려하는', p: 'i' }, { t: '순응하는', p: 'S' }, { t: '수줍어하는', p: 'C' }] },
+            { id: 11, options: [{ t: '말이 적은', p: 'C' }, { t: '호의적인', p: 'S' }, { t: '의지가 강한', p: 'D' }, { t: '명랑한', p: 'i' }] },
+            { id: 12, options: [{ t: '남을 격려하는', p: 'i' }, { t: '친절한', p: 'S' }, { t: '분별력 있는', p: 'C' }, { t: '독립심이 강한', p: 'D' }] },
+            { id: 13, options: [{ t: '경쟁심 있는', p: 'D' }, { t: '이해심 있는', p: 'S' }, { t: '즐거운', p: 'i' }, { t: '자신을 드러내지 않는', p: 'C' }] },
+            { id: 14, options: [{ t: '기준이 높은', p: 'C' }, { t: '유순한', p: 'S' }, { t: '완고한', p: 'D' }, { t: '쾌활한', p: 'i' }] },
+            { id: 15, options: [{ t: '매력적인', p: 'i' }, { t: '생각이 깊은', p: 'C' }, { t: '의지가 굳은', p: 'D' }, { t: '일관되게 행동하는', p: 'S' }] },
+            { id: 16, options: [{ t: '논리적인', p: 'C' }, { t: '대담한', p: 'D' }, { t: '충실한', p: 'S' }, { t: '인기 있는', p: 'i' }] },
+            { id: 17, options: [{ t: '사교적인', p: 'i' }, { t: '참을성 있는', p: 'S' }, { t: '자신감 있는', p: 'D' }, { t: '점잖게 말하는', p: 'C' }] },
+            { id: 18, options: [{ t: '쉽게 따라해 주는', p: 'S' }, { t: '의욕적인', p: 'D' }, { t: '철저한', p: 'C' }, { t: '활기찬', p: 'i' }] },
+            { id: 19, options: [{ t: '적극적인', p: 'D' }, { t: '외향적인', p: 'i' }, { t: '친근한', p: 'S' }, { t: '갈등을 피하는', p: 'C' }] },
+            { id: 20, options: [{ t: '자긍심 있는', p: 'i' }, { t: '공감하는', p: 'S' }, { t: '공평한', p: 'None' }, { t: '단호한', p: 'D' }] },
+            { id: 21, options: [{ t: '절제력 있는', p: 'C' }, { t: '관대한', p: 'S' }, { t: '생동감 있는', p: 'i' }, { t: '주관이 뚜렷한', p: 'D' }] },
+            { id: 22, options: [{ t: '즉흥적인', p: 'i' }, { t: '내향적인', p: 'C' }, { t: '강인한', p: 'D' }, { t: '느긋한', p: 'S' }] },
+            { id: 23, options: [{ t: '남과 잘 어울리는', p: 'i' }, { t: '점잖은', p: 'C' }, { t: '활기 있는', p: 'D' }, { t: '너그러운', p: 'S' }] },
+            { id: 24, options: [{ t: '매력이 넘치는', p: 'i' }, { t: '일 처리 방식에 만족하는', p: 'S' }, { t: '타인에게 요구가 많은', p: 'D' }, { t: '기준을 중시하는', p: 'C' }] },
+            { id: 25, options: [{ t: '자기 주장을 하는', p: 'D' }, { t: '체계적인', p: 'C' }, { t: '협력적인', p: 'S' }, { t: '경쾌한', p: 'i' }] },
+            { id: 26, options: [{ t: '유쾌한', p: 'i' }, { t: '정교한', p: 'C' }, { t: '적극적인', p: 'D' }, { t: '침착한', p: 'S' }] },
+            { id: 27, options: [{ t: '변화를 추구하는', p: 'D' }, { t: '정다운', p: 'S' }, { t: '호소력 있는', p: 'i' }, { t: '꼼꼼한', p: 'C' }] },
+            { id: 28, options: [{ t: '정중한', p: 'C' }, { t: '새로운 것을 시작하는', p: 'D' }, { t: '낙천적인', p: 'i' }, { t: '도움을 주려 하는', p: 'S' }] },
+        ];
+
+        const typeInfo = {
+            D: { title: "주도형 (Dominance)", color: "text-red-600", desc: "결과를 중시하며 추진력이 강합니다. 문제 해결 능력이 뛰어나고 결단력이 있습니다." },
+            i: { title: "사교형 (Influence)", color: "text-yellow-500", desc: "사람을 중시하며 낙관적입니다. 설득력이 있고 팀의 분위기를 밝게 만듭니다." },
+            S: { title: "안정형 (Steadiness)", color: "text-green-600", desc: "협력을 중시하며 성실합니다. 남을 잘 배려하고 예측 가능한 환경을 선호합니다." },
+            C: { title: "신중형 (Conscientiousness)", color: "text-blue-600", desc: "정확성을 중시하며 분석적입니다. 논리적이고 질서 정연한 일 처리를 선호합니다." }
+        };
+
+        const App = () => {
+            const [step, setStep] = useState(-1);
+            const [answers, setAnswers] = useState({});
+            const [scores, setScores] = useState({ D: 0, i: 0, S: 0, C: 0 });
+            const [userName, setUserName] = useState('');
+            const [userOrg, setUserOrg] = useState('');
+
+            const calculateResult = () => {
+                let raw = { D: 0, i: 0, S: 0, C: 0 };
+                Object.values(answers).forEach(ans => {
+                    if (ans.highest && ans.highest !== 'None') raw[ans.highest] += 1;
+                    if (ans.lowest && ans.lowest !== 'None') raw[ans.lowest] -= 1;
+                });
+                setScores(raw);
+                setStep(28);
+            };
+
+            const handleSelect = (qId, type, category) => {
+                setAnswers(prev => {
+                    const current = prev[qId] || { highest: null, lowest: null };
+                    if (category === 'highest') {
+                        return { ...prev, [qId]: { ...current, highest: type, lowest: current.lowest === type ? null : current.lowest } };
+                    } else {
+                        return { ...prev, [qId]: { ...current, lowest: type, highest: current.highest === type ? null : current.highest } };
+                    }
+                });
+            };
+
+            const nextStep = () => {
+                const current = answers[questions[step].id];
+                if (current?.highest && current?.lowest) {
+                    if (step < 27) setStep(step + 1);
+                    else calculateResult();
+                }
+            };
+
+            const chartData = [
+                { name: 'D', value: scores.D },
+                { name: 'I', value: scores.i },
+                { name: 'S', value: scores.S },
+                { name: 'C', value: scores.C },
+            ];
+
+            // Landing View
+            if (step === -1) {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+                            <div className="bg-indigo-600 p-8 text-center text-white">
+                                <h1 className="text-3xl font-black mb-2 tracking-tight">DISC 진단</h1>
+                                <p className="opacity-90 font-medium">나의 행동 유형 분석 프로그램</p>
+                            </div>
+                            <div className="p-8 space-y-5">
+                                <div className="space-y-4">
+                                    <div className="space-y-1.5">
+                                        <label className="text-sm font-bold text-slate-500 ml-1">성함</label>
+                                        <input type="text" value={userName} onChange={(e) => setUserName(e.target.value)} placeholder="이름을 입력하세요" className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all"/>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-sm font-bold text-slate-500 ml-1">소속 (팀명)</label>
+                                        <input type="text" value={userOrg} onChange={(e) => setUserOrg(e.target.value)} placeholder="소속을 입력하세요" className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all"/>
+                                    </div>
+                                </div>
+                                <button disabled={!userName || !userOrg} onClick={() => setStep(0)} className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-lg hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 transition-all shadow-lg mt-4">진단 시작하기</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // Question View
+            if (step >= 0 && step <= 27) {
+                const q = questions[step];
+                const currentSelection = answers[q.id] || {};
+                return (
+                    <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
+                        <div className="max-w-2xl w-full">
+                            <div className="flex justify-between items-center mb-6">
+                                <div className="flex flex-col">
+                                    <span className="text-indigo-600 font-black text-xl">Q{step + 1}</span>
+                                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{userName} / {userOrg}</span>
+                                </div>
+                                <div className="w-40 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                    <div className="h-full bg-indigo-500 transition-all duration-300" style={{ width: `${((step + 1) / 28) * 100}%` }}></div>
+                                </div>
+                            </div>
+                            <div className="bg-white rounded-[2.5rem] shadow-xl p-6 md:p-10 border border-slate-100">
+                                <h2 className="text-xl font-black text-slate-800 mb-8 text-center leading-relaxed">
+                                    자신을 가장 잘 나타내는 것(<span className="text-indigo-600">최고</span>)과 <br/> 가장 거리가 먼 것(<span className="text-rose-500">최저</span>)을 선택하세요.
+                                </h2>
+                                <div className="space-y-4">
+                                    <div className="grid grid-cols-4 gap-2 text-center text-xs font-black text-slate-400 mb-2 uppercase tracking-widest">
+                                        <div className="col-span-2 text-left ml-4">특성</div>
+                                        <div>최고 (L)</div>
+                                        <div>최저 (M)</div>
+                                    </div>
+                                    {q.options.map((opt, idx) => (
+                                        <div key={idx} className="grid grid-cols-4 gap-2 items-center p-3.5 rounded-2xl bg-slate-50 border border-transparent hover:border-slate-200 transition-all">
+                                            <div className="col-span-2 font-bold text-slate-700 ml-2">{opt.t}</div>
+                                            <div className="flex justify-center">
+                                                <button onClick={() => handleSelect(q.id, opt.p, 'highest')} className={`w-12 h-12 rounded-2xl flex items-center justify-center border-2 transition-all ${currentSelection.highest === opt.p ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg' : 'bg-white border-slate-200 text-slate-300 hover:border-indigo-200'}`}>
+                                                    ✓
+                                                </button>
+                                            </div>
+                                            <div className="flex justify-center">
+                                                <button onClick={() => handleSelect(q.id, opt.p, 'lowest')} className={`w-12 h-12 rounded-2xl flex items-center justify-center border-2 transition-all ${currentSelection.lowest === opt.p ? 'bg-rose-500 border-rose-500 text-white shadow-lg' : 'bg-white border-slate-200 text-slate-300 hover:border-rose-200'}`}>
+                                                    ✗
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="mt-10 flex gap-4">
+                                    {step > 0 && <button onClick={() => setStep(step - 1)} className="flex-1 py-4 bg-slate-100 text-slate-500 rounded-2xl font-bold hover:bg-slate-200 transition-all">이전</button>}
+                                    <button disabled={!currentSelection.highest || !currentSelection.lowest} onClick={nextStep} className="flex-[2] py-4 bg-indigo-600 text-white rounded-2xl font-black text-lg hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-300 transition-all shadow-lg">
+                                        {step === 27 ? '결과 분석하기' : '다음 문항'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // Result View
+            const dominantType = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+            return (
+                <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
+                    <div className="max-w-4xl w-full bg-white rounded-[3rem] shadow-2xl overflow-hidden border border-slate-100">
+                        <div className="bg-slate-900 p-10 text-white text-center">
+                            <h1 className="text-3xl font-black mb-2">{userName} 님의 진단 결과</h1>
+                            <p className="text-indigo-300 font-bold">{userOrg}</p>
+                        </div>
+                        <div className="p-8 md:p-12 grid md:grid-cols-2 gap-12">
+                            <div className="space-y-8">
+                                <div className="h-72 bg-slate-50 rounded-[2rem] p-6 border border-slate-100">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <LineChart data={chartData}>
+                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                                            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#475569', fontWeight: '900'}} />
+                                            <YAxis hide domain={[-28, 28]} />
+                                            <ReferenceLine y={0} stroke="#cbd5e1" strokeWidth={2} />
+                                            <Line type="monotone" dataKey="value" stroke="#4f46e5" strokeWidth={5} dot={{ r: 8, fill: '#4f46e5', strokeWidth: 3, stroke: '#fff' }} />
+                                        </LineChart>
+                                    </ResponsiveContainer>
+                                </div>
+                                <div className="grid grid-cols-4 gap-3">
+                                    {chartData.map(d => (
+                                        <div key={d.name} className="bg-white p-4 rounded-2xl text-center border border-slate-100 shadow-sm">
+                                            <div className="text-xs font-black text-slate-400 mb-1">{d.name}</div>
+                                            <div className={`text-2xl font-black ${d.value >= 0 ? 'text-indigo-600' : 'text-rose-400'}`}>
+                                                {d.value > 0 ? `+${d.value}` : d.value}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="space-y-8">
+                                <div className={`p-8 rounded-[2.5rem] bg-opacity-10 border-2 ${typeInfo[dominantType].color.replace('text', 'bg')} ${typeInfo[dominantType].color.replace('text', 'border')}`}>
+                                    <h3 className={`text-2xl font-black mb-4 ${typeInfo[dominantType].color}`}>{typeInfo[dominantType].title}</h3>
+                                    <p className="text-slate-700 leading-relaxed font-bold text-lg">{typeInfo[dominantType].desc}</p>
+                                </div>
+                                <button onClick={() => window.location.reload()} className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-black transition-all shadow-xl">다시 테스트하기</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
